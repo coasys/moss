@@ -14,6 +14,7 @@ STATE="${STATE:-/tmp/semtree-demo-$(id -un)}"
 XVFB="${XVFB:-/home/data/.local/opt/xvfb/usr/bin/Xvfb}"
 LOW="nice -n 19"
 mkdir -p "$STATE"
+"$MOSS_DIR/scripts/semtree-demo-down.sh" >/dev/null 2>&1 || true  # free the ports of an earlier run
 cd "$WE_DIR/apps/we-preview"
 
 wait_port() { for _ in $(seq 1 120); do curl -sf -o /dev/null "http://localhost:$1/" && return 0; sleep 1; done; echo "port $1 did not come up" >&2; return 1; }
