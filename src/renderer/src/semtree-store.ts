@@ -92,7 +92,7 @@ export class SemTreeStore {
       this.publishedTrees.shift();
     }
 
-    const liveTree = treeFromJSON(tree);
+    const liveTree = this.live(tree);
 
     for (const sub of this.subscriptions.values()) {
       if (topic !== undefined && sub.topic !== undefined && topic !== sub.topic) continue;
@@ -122,7 +122,7 @@ export class SemTreeStore {
     // Replay existing published trees
     for (const entry of this.publishedTrees) {
       if (topic !== undefined && entry.topic !== undefined && topic !== entry.topic) continue;
-      const liveTree = treeFromJSON(entry.tree);
+      const liveTree = this.live(entry.tree);
       if (match(patternNode, liveTree)) {
         this.pushToSubscriber(sub, entry);
       }
@@ -134,6 +134,19 @@ export class SemTreeStore {
   /** Unsubscribe by subscription ID. */
   unsubscribe(subscriptionId: string): void {
     this.subscriptions.delete(subscriptionId);
+  }
+
+  /**
+   * Re-resolve every labelled node against the SHARED table before matching.
+   * Tools build trees in their own local SemTable, so their numeric ids differ
+   * from the host's (coasys fix for symbol-id clash "M1"). Unlabelled nodes keep their id.
+   */
+  private live(json: SemNodeJSON): SemNode {
+    const relabel = (j: SemNodeJSON): SemNodeJSON => {
+      const sid = j.label !== undefined ? this.sem.symbolByName(j.label) : undefined;
+      return { ...j, symbol: sid ?? j.symbol, children: j.children?.map(relabel) };
+    };
+    return treeFromJSON(relabel(json));
   }
 
   /** Get the shared SemTable (for testing or internal use). */
